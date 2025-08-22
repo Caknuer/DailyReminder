@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Reminder - Pengingat Harian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+        }
+        
+        .reminder-card {
+            transition: all 0.3s ease;
+            transform-origin: center;
+        }
+        
+        .reminder-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .priority-high { border-left: 4px solid #ef4444; }
+        .priority-medium { border-left: 4px solid #f59e0b; }
+        .priority-low { border-left: 4px solid #10b981; }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .time-display {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center py-8">
+    <div class="container max-w-4xl mx-auto">
+        <!-- Header Section -->
+        <div class="glass-effect p-8 mb-8 text-center fade-in">
+            <div class="flex justify-center mb-6">
+                <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/7ed0902f-e6b3-4740-a055-28a56e5dd6a5.png" alt="Ilustrasi jam alarm modern dengan desain minimalis berwarna putih dan biru, dikelilingi oleh ikon pengingat dan checklist" class="w-24 h-24 rounded-full object-cover shadow-lg" />
+            </div>
+            <h1 class="text-4xl font-bold text-white mb-2">Daily Reminder</h1>
+            <p class="text-blue-100 text-lg">Kelola pengingat harian Anda dengan mudah dan elegan</p>
+            <div class="mt-4 text-white time-display text-xl">
+                <span id="current-time"></span>
+            </div>
+        </div>
+
+        <!-- Add Reminder Form -->
+        <div class="glass-effect p-6 mb-8 fade-in">
+            <h2 class="text-2xl font-semibold text-white mb-4">Tambah Pengingat Baru</h2>
+            <form id="reminder-form" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-blue-100 mb-2">Judul Pengingat</label>
+                        <input type="text" id="reminder-title" 
+                               class="w-full px-4 py-3 rounded-lg bg-white/90 border border-white/20 focus:outline-none focus:ring-2 focus:ring-blue-300 text-gray-800"
+                               placeholder="Apa yang perlu diingat?" required>
+                    </div>
+                    <div>
+                        <label class="block text-blue-100 mb-2">Waktu</label>
+                        <input type="time" id="reminder-time" 
+                               class="w-full px-4 py-3 rounded-lg bg-white/90 border border-white/20 focus:outline-none focus:ring-2 focus:ring-blue-300 text-gray-800"
+                               required>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-blue-100 mb-2">Prioritas</label>
+                        <select id="reminder-priority" 
+                                class="w-full px-4 py-3 rounded-lg bg-white/90 border border-white/20 focus:outline-none focus:ring-2 focus:ring-blue-300 text-gray-800">
+                            <option value="high">Tinggi</option>
+                            <option value="medium" selected>Sedang</option>
+                            <option value="low">Rendah</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-blue-100 mb-2">Tanggal</label>
+                        <input type="date" id="reminder-date" 
+                               class="w-full px-4 py-3 rounded-lg bg-white/90 border border-white/20 focus:outline-none focus:ring-2 focus:ring-blue-300 text-gray-800"
+                               required>
+                    </div>
+                    <div>
+                        <label class="block text-blue-100 mb-2">Kategori</label>
+                        <select id="reminder-category" 
+                                class="w-full px-4 py-3 rounded-lg bg-white/90 border border-white/20 focus:outline-none focus:ring-2 focus:ring-blue-300 text-gray-800">
+                            <option value="work">Pekerjaan</option>
+                            <option value="personal">Pribadi</option>
+                            <option value="health">Kesehatan</option>
+                            <option value="shopping">Belanja</option>
+                            <option value="other">Lainnya</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-blue-100 mb-2">Deskripsi (Opsional)</label>
+                    <textarea id="reminder-description" 
+                             class="w-full px-4 py-3 rounded-lg bg-white/90 border border-white/20 focus:outline-none focus:ring-2 focus:ring-blue-300 text-gray-800"
+                             rows="3" placeholder="Tambahkan detail pengingat..."></textarea>
+                </div>
+                
+                <button type="submit" 
+                        class="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 flex items-center justify-center">
+                    <i class="fas fa-plus-circle mr-2"></i>
+                    Tambah Pengingat
+                </button>
+            </form>
+        </div>
+
+        <!-- Reminders List -->
+        <div class="glass-effect p-6 fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold text-white">Daftar Pengingat</h2>
+                <span id="reminder-count" class="bg-white/20 text-white px-3 py-1 rounded-full text-sm">0 pengingat</span>
+            </div>
+            
+            <div id="reminders-container" class="space-y-4">
+                <div class="text-center py-8 text-blue-100">
+                    <i class="fas fa-bell-slash text-4xl mb-3"></i>
+                    <p>Belum ada pengingat. Tambahkan pengingat pertama Anda!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="notification-container"></div>
+
+    <script>
+        // Initialize current date and time
+        function updateDateTime() {
+            const now = new Date();
+            const timeElement = document.getElementById('current-time');
+            const dateOptions = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            const timeOptions = { 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit' 
+            };
+            
+            const dateStr = now.toLocaleDateString('id-ID', dateOptions);
+            const timeStr = now.toLocaleTimeString('id-ID', timeOptions);
+            
+            timeElement.textContent = `${dateStr} - ${timeStr}`;
+        }
+        
+        // Set current date as default
+        document.getElementById('reminder-date').valueAsDate = new Date();
+        
+        // Update time every second
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+        
+        // Reminder management
+        let reminders = JSON.parse(localStorage.getItem('reminders')) || [];
+        
+        function saveReminders() {
+            localStorage.setItem('reminders', JSON.stringify(reminders));
+            updateReminderCount();
+            renderReminders();
+        }
+        
+        function updateReminderCount() {
+            const countElement = document.getElementById('reminder-count');
+            countElement.textContent = `${reminders.length} pengingat`;
+        }
+        
+        function renderReminders() {
+            const container = document.getElementById('reminders-container');
+            
+            if (reminders.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-blue-100">
+                        <i class="fas fa-bell-slash text-4xl mb-3"></i>
+                        <p>Belum ada pengingat. Tambahkan pengingat pertama Anda!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Sort reminders by date and time
+            const sortedReminders = [...reminders].sort((a, b) => {
+                return new Date(a.date + 'T' + a.time) - new Date(b.date + 'T' + b.time);
+            });
+            
+            container.innerHTML = sortedReminders.map((reminder, index) => {
+                const reminderDate = new Date(reminder.date + 'T' + reminder.time);
+                const now = new Date();
+                const isPast = reminderDate < now;
+                
+                const priorityClasses = {
+                    high: 'priority-high',
+                    medium: 'priority-medium',
+                    low: 'priority-low'
+                };
+                
+                const categoryIcons = {
+                    work: 'briefcase',
+                    personal: 'user',
+                    health: 'heart',
+                    shopping: 'shopping-cart',
+                    other: 'star'
+                };
+                
+                return `
+                    <div class="reminder-card bg-white rounded-lg p-4 shadow-md ${priorityClasses[reminder.priority]} ${isPast ? 'opacity-70' : ''}">
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex items-center">
+                                <i class="fas fa-${categoryIcons[reminder.category]} text-${reminder.priority === 'high' ? 'red' : reminder.priority === 'medium' ? 'yellow' : 'green'}-500 mr-3"></i>
+                                <h3 class="text-lg font-semibold text-gray-800">${reminder.title}</h3>
+                            </div>
+                            <button onclick="deleteReminder(${index})" class="text-red-500 hover:text-red-700">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-clock mr-2"></i>
+                                <span>${reminder.time} - ${new Date(reminder.date).toLocaleDateString('id-ID', { 
+                                    weekday: 'long', 
+                                    day: 'numeric', 
+                                    month: 'long', 
+                                    year: 'numeric' 
+                                })}</span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-${reminder.priority === 'high' ? 'exclamation-triangle' : reminder.priority === 'medium' ? 'minus-circle' : 'check-circle'} mr-2"></i>
+                                <span>Prioritas ${reminder.priority === 'high' ? 'Tinggi' : reminder.priority === 'medium' ? 'Sedang' : 'Rendah'}</span>
+                            </div>
+                        </div>
+                        
+                        ${reminder.description ? `
+                            <div class="mb-3 text-gray-600">
+                                <i class="fas fa-align-left mr-2"></i>
+                                <span>${reminder.description}</span>
+                            </div>
+                        ` : ''}
+                        
+                        ${isPast ? `
+                            <div class="text-sm text-red-500 flex items-center">
+                                <i class="fas fa-exclamation-circle mr-2"></i>
+                                Waktu pengingat telah berlalu
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function deleteReminder(index) {
+            if (confirm('Apakah Anda yakin ingin menghapus pengingat ini?')) {
+                reminders.splice(index, 1);
+                saveReminders();
+                showNotification('Pengingat berhasil dihapus', 'success');
+            }
+        }
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification glass-effect p-4 mb-2 rounded-lg ${
+                type === 'success' ? 'bg-green-500' : 
+                type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+            } text-white`;
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            document.getElementById('notification-container').appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Form submission
+        document.getElementById('reminder-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('reminder-title').value;
+            const time = document.getElementById('reminder-time').value;
+            const date = document.getElementById('reminder-date').value;
+            const priority = document.getElementById('reminder-priority').value;
+            const category = document.getElementById('reminder-category').value;
+            const description = document.getElementById('reminder-description').value;
+            
+            const newReminder = {
+                id: Date.now(),
+                title,
+                time,
+                date,
+                priority,
+                category,
+                description,
+                createdAt: new Date().toISOString()
+            };
+            
+            reminders.push(newReminder);
+            saveReminders();
+            
+            // Reset form
+            this.reset();
+            document.getElementById('reminder-date').valueAsDate = new Date();
+            
+            showNotification('Pengingat berhasil ditambahkan!', 'success');
+        });
+        
+        // Check for due reminders
+        function checkDueReminders() {
+            const now = new Date();
+            const currentTimeStr = now.toTimeString().substring(0, 5);
+            const currentDateStr = now.toISOString().substring(0, 10);
+            
+            reminders.forEach(reminder => {
+                if (reminder.date === currentDateStr && reminder.time === currentTimeStr) {
+                    showNotification(`⏰ ${reminder.title}`, 'info');
+                    
+                    // Browser notification if supported
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        new Notification('Daily Reminder', {
+                            body: reminder.title,
+                            icon: 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/b078bb88-f8ac-40eb-883c-d91b18bf1f8b.png'
+                        });
+                    }
+                }
+            });
+        }
+        
+        // Request notification permission
+        if ('Notification' in window) {
+            Notification.requestPermission();
+        }
+        
+        // Initialize
+        updateReminderCount();
+        renderReminders();
+        
+        // Check reminders every minute
+        setInterval(checkDueReminders, 60000);
+        checkDueReminders();
+    </script>
+</body>
+</html>
+
